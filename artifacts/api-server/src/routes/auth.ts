@@ -47,6 +47,7 @@ router.post("/auth/login", async (req, res): Promise<void> => {
     return;
   }
 
+  const { username, password } = parsed.data;
   const cleanUsername = username.trim();
 
   // Search by either username or email (case-insensitive and trimmed)

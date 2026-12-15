@@ -22,7 +22,7 @@ const PgSession = connectPgSimple(session);
 const sessionStore = new PgSession({
   pool,
   tableName: "session",
-  createTableIfMissing: true,
+  createTableIfMissing: false,
   errorLog: (err) => {
     logger.error({ err }, "PgSession error — database connection may be initializing");
   },
@@ -120,5 +120,31 @@ if (fs.existsSync(publicDir)) {
 } else {
   logger.warn({ publicDir }, "SPA public directory not found; API-only mode");
 }
+
+app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+
+  const errorObj = err as {
+    message?: string;
+    status?: number;
+    statusCode?: number;
+    cause?: { message?: string; code?: string };
+  };
+  const causeDetail = errorObj?.cause?.message || errorObj?.cause?.code;
+  const baseMessage = errorObj?.message || "Internal Server Error";
+  const message = causeDetail ? `${baseMessage} (${causeDetail})` : baseMessage;
+  const status = errorObj?.status || errorObj?.statusCode || 500;
+
+  logger.error({ err, cause: errorObj?.cause, path: req.path }, "Unhandled request error");
+
+  if (req.path.startsWith("/api")) {
+    res.status(status).json({ error: message });
+    return;
+  }
+  res.status(status).send(message);
+});
 
 export default app;

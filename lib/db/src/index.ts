@@ -66,12 +66,17 @@ function shouldUseSsl(databaseUrl: string): boolean {
 }
 
 const useSSL = shouldUseSsl(dbUrl);
+const isSupabase = dbUrl.includes("supabase.com") || dbUrl.includes("supabase.co");
+const rejectUnauthorized =
+  process.env.DB_SSL_REJECT_UNAUTHORIZED === "true"
+    ? true
+    : process.env.DB_SSL_REJECT_UNAUTHORIZED === "false"
+      ? false
+      : !isSupabase;
 
 export const pool = new Pool({
   connectionString: dbUrl,
-  ssl: useSSL
-    ? { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== "false" }
-    : false,
+  ssl: useSSL ? { rejectUnauthorized } : false,
 });
 
 pool.on("error", (err) => {
